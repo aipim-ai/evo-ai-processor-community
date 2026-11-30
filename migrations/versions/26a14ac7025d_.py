@@ -38,6 +38,12 @@ execution_metrics = sa.Table(
 
 def upgrade() -> None:
     """Upgrade schema."""
+    # The table can already exist with no alembic stamp: the app's startup
+    # create_all (src/main.py) makes it when alembic did not run, as happened
+    # while alembic crashed at connect on `sslmode`. Creating it again aborts
+    # the container on every boot, so take the existing table as this revision.
+    if sa.inspect(op.get_bind()).has_table('evo_agent_processor_execution_metrics'):
+        return
     op.create_table(
         'evo_agent_processor_execution_metrics',
         sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
